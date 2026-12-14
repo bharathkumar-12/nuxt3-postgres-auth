@@ -1,3 +1,48 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html { scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-paper text-ink font-sans antialiased; font-feature-settings: 'ss01', 'cv11'; }
+  :focus-visible { outline: 2px solid #1d6b58; outline-offset: 2px; border-radius: 4px; }
+  .on-dark :focus-visible { outline-color: #fff; }
+  ::selection { background: #cfe6dd; }
+  dialog { @apply p-0 bg-transparent; }
+  dialog::backdrop { background: rgb(19 48 42 / 0.5); backdrop-filter: blur(2px); }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55; }
+  .btn-primary { @apply btn bg-brand text-white hover:bg-brand-strong active:bg-brand-deep; }
+  .btn-secondary { @apply btn border border-line-strong bg-surface text-ink hover:bg-sunken; }
+  .btn-danger { @apply btn bg-danger text-white hover:bg-[#8f1d17]; }
+  .btn-ghost { @apply btn text-ink-soft hover:bg-sunken hover:text-ink; }
+  .btn-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunken hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent; }
+  .input { @apply block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-ink-mute transition-colors hover:border-ink-mute focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:bg-sunken disabled:text-ink-mute; }
+  .input[aria-invalid='true'] { @apply border-danger focus:ring-danger/25; }
+  .card { @apply rounded-xl border border-line bg-surface shadow-card; }
+  .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
+  .skeleton { @apply rounded bg-sunken; animation: pulse-soft 1.4s ease-in-out infinite; }
+}
+
+/* Avatar colours. Chosen at runtime by name, so they must not live in a purgeable layer. */
+.tone-0 { background: #e1efe9; color: #13302a; }
+.tone-1 { background: #e7e3f6; color: #2f2757; }
+.tone-2 { background: #fbe5d2; color: #5c2d0b; }
+.tone-3 { background: #dbe8f7; color: #17365c; }
+.tone-4 { background: #f7dfe5; color: #5a1a2b; }
+.tone-5 { background: #ebe7cc; color: #46410f; }
+
+@keyframes pulse-soft { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.97) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.rise { animation: rise 0.28s ease-out both; }
+dialog[open] .dialog-panel { animation: pop 0.18s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}

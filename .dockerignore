@@ -1,0 +1,14 @@
+node_modules
+.nuxt
+.output
+.data
+dist
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+docs
+tests
+README.md

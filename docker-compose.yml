@@ -1,41 +1,44 @@
-version: '3.8'
+# Reads its settings from a `.env` file next to this one (copy .env.example).
+# Nothing secret lives in this file.
 
 services:
-  nuxt-app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: nuxt-app
-    networks:
-      - nuxt-postgres-network
-    environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_USER: myuser
-      DB_PASSWORD: mysecretpassword
-      DB_NAME: mydatabase
+  app:
+    build: .
+    restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-roster}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_NAME: ${DB_NAME:-roster}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (openssl rand -hex 32)}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-8}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Demo data is opt-in and must stay off for anything real.
+      DEMO_SEED: ${DEMO_SEED:-false}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
     depends_on:
-      - postgres
+      db:
+        condition: service_healthy
 
-  postgres:
-    image: postgres:latest
-    container_name: postgres
-    networks:
-      - nuxt-postgres-network
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    # No published port: only the app container can reach the database.
     environment:
-      POSTGRES_USER: myuser
-      POSTGRES_PASSWORD: mysecretpassword
-      POSTGRES_DB: mydatabase
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${DB_USER:-roster}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: ${DB_NAME:-roster}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
-networks:
-  nuxt-postgres-network:
-    driver: bridge
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   postgres_data:

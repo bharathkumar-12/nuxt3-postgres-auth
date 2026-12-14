@@ -1,40 +1,31 @@
-# Define Node version
-ARG NODE_VERSION=21.6.1
+# syntax=docker/dockerfile:1
+ARG NODE_VERSION=22
 
-# Build Stage
+# ---- Build ------------------------------------------------------------------
 FROM node:${NODE_VERSION}-slim AS build
-
-# Set the working directory inside the container
 WORKDIR /app
 
-# Copy package.json and package-lock.json files to the working directory
-COPY package.json package-lock.json /app/
+COPY package.json package-lock.json ./
+RUN npm ci
 
-# Install dependencies using npm
-RUN npm install
-
-# Copy the rest of the application files to the working directory
-COPY . ./
-
-# Build the application
+COPY . .
 RUN npm run build
 
-# Production Stage
+# ---- Run --------------------------------------------------------------------
+# Nitro bundles what the server needs into .output, so no node_modules here.
 FROM node:${NODE_VERSION}-slim
-
-# Set the working directory inside the container
 WORKDIR /app
 
-# Copy the output from the build stage to the working directory
-COPY --from=build /app/.output ./
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=3000
 
-# Define environment variables
-ENV HOST=0.0.0.0
-ENV NODE_ENV=production
-ENV PORT=3000
+COPY --from=build --chown=node:node /app/.output ./
 
-# Expose the port the application will run on
+USER node
 EXPOSE 3000
 
-# Start the application
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
 CMD ["node", "server/index.mjs"]
